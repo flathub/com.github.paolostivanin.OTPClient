@@ -7,21 +7,12 @@ finish-args:
   - --share=ipc
   - --socket=fallback-x11
   - --socket=wayland
-  - --device=all
-  - --talk-name=org.freedesktop.secrets
+  - --device=dri
+  - --device=usb
+  - --device-if=all:!has-usb-device
   - --talk-name=org.gtk.vfs.*
   - --filesystem=xdg-run/gvfsd
-# Minimize to tray: find the watcher and register the item with it. No
-# own-name for org.kde.StatusNotifierItem-2-1, which the linter rejects and
-# which every sandboxed app would ask for anyway, since they are all pid 2;
-# 5.1.8 registers under the unique connection name instead.
   - --talk-name=org.kde.StatusNotifierWatcher
-# Auto-lock on screen lock: ActiveChanged from whichever screensaver the
-# desktop happens to run. Locking on suspend would need PrepareForSleep from
-# org.freedesktop.login1, which the linter does not allow.
-  - --talk-name=org.gnome.ScreenSaver
-  - --talk-name=org.cinnamon.ScreenSaver
-  - --talk-name=org.freedesktop.ScreenSaver
   - --talk-name=com.canonical.Unity
 # Search provider: on Plasma, hand the copied OTP to Klipper rather than
 # spawning wl-copy. There is no portal for Klipper, so this stays a direct
