@@ -182,6 +182,19 @@ modules:
           project-id: 13995
           url-template: https://github.com/kfish/xsel/archive/refs/tags/$version.tar.gz
 
+  - name: zxcvbn-c
+    buildsystem: simple
+    build-commands:
+      - make install PREFIX=/app LIBDIR=/app/lib
+    # The shared library embeds the dictionary.
+    cleanup:
+      - /bin/zxcvbn-dictgen
+      - /share/zxcvbn
+    sources:
+      - type: archive
+        url: https://github.com/tsyrogit/zxcvbn-c/archive/refs/tags/v2.6.tar.gz
+        sha256: 11e39f6776f9c82c68b2acb94336e32697d4ab6cdb4ac16f9583ccbdd735113a
+
   - name: OTPClient
     buildsystem: cmake-ninja
     config-opts:
