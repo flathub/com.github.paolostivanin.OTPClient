@@ -1,14 +1,13 @@
 app-id: com.github.paolostivanin.OTPClient
 runtime: org.gnome.Platform
-runtime-version: '50'
+runtime-version: '51'
 sdk: org.gnome.Sdk
 command: otpclient
 finish-args:
   - --share=ipc
   - --socket=fallback-x11
   - --socket=wayland
-  - --device=all
-  - --talk-name=org.freedesktop.secrets
+  - --device=dri
   - --talk-name=org.gtk.vfs.*
   - --filesystem=xdg-run/gvfsd
 # Minimize to tray: find the watcher and register the item with it. No
@@ -16,13 +15,6 @@ finish-args:
 # which every sandboxed app would ask for anyway, since they are all pid 2;
 # 5.1.8 registers under the unique connection name instead.
   - --talk-name=org.kde.StatusNotifierWatcher
-# Auto-lock on screen lock: ActiveChanged from whichever screensaver the
-# desktop happens to run. Locking on suspend would need PrepareForSleep from
-# org.freedesktop.login1, which the linter does not allow.
-  - --talk-name=org.gnome.ScreenSaver
-  - --talk-name=org.cinnamon.ScreenSaver
-  - --talk-name=org.freedesktop.ScreenSaver
-  - --talk-name=com.canonical.Unity
 # Search provider: on Plasma, hand the copied OTP to Klipper rather than
 # spawning wl-copy. There is no portal for Klipper, so this stays a direct
 # call. The "code copied" notification goes through the notification portal
@@ -86,54 +78,31 @@ modules:
           project-id: 3716
           url-template: https://github.com/protobuf-c/protobuf-c/archive/refs/tags/v$version.tar.gz
 
-  - name: qrencode
+  - name: zxing-cpp
     buildsystem: cmake-ninja
+    # Build only the QR reader; OTPClient generates the QR codes it shows.
     config-opts:
       - -DCMAKE_BUILD_TYPE=RelWithDebInfo
-      - -DBUILD_SHARED_LIBS=TRUE
+      - -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=ON
+      - -DBUILD_SHARED_LIBS=ON
+      - -DZXING_READERS=ON
+      - -DZXING_WRITERS=OFF
+      - -DZXING_C_API=OFF
+      - -DZXING_EXAMPLES=OFF
+      - -DZXING_ENABLE_1D=OFF
+      - -DZXING_ENABLE_AZTEC=OFF
+      - -DZXING_ENABLE_DATAMATRIX=OFF
+      - -DZXING_ENABLE_MAXICODE=OFF
+      - -DZXING_ENABLE_PDF417=OFF
+      - -DZXING_ENABLE_UNICODE=OFF
     sources:
       - type: archive
-        url: https://github.com/fukuchi/libqrencode/archive/refs/tags/v4.1.1.tar.gz
-        sha256: 5385bc1b8c2f20f3b91d258bf8ccc8cf62023935df2d2676b5b67049f31a049c
-    # There is no anitya project called qrencode; it is libqrencode.
+        url: https://github.com/zxing-cpp/zxing-cpp/releases/download/v3.2.2/zxing-cpp-3.2.2.tar.gz
+        sha256: b862b3207e482f9259be0f9bde70c009e632969d0caf35807143c80153182dfb
         x-checker-data:
           type: anitya
-          project-id: 12834
-          url-template: https://github.com/fukuchi/libqrencode/archive/refs/tags/v$version.tar.gz
-      - type: patch
-        path: cmake-minimum-3.12.patch
-
-  - name: zbar
-    # zbar 0.23.95 switched from Autotools to Meson.
-    buildsystem: meson
-    config-opts:
-      - -Dlibrary_type=shared
-      - -Dcodes=qrcode
-      - -Dvideo=true
-      - -Dqt=false
-      - -Dgtk=no
-      - -Dpython=no
-      - -Djava=disabled
-      - -Dgir=false
-      - -Dimagemagick=disabled
-      - -Ddbus=disabled
-      - -Dxv=disabled
-      - -Ddoc=false
-      - -Dbuild_tests=false
-  # Keep video support for OTPClient's webcam scanner. Only the standalone
-  # zbarimg and zbarcam programs are unused; the app links libzbar directly.
-    cleanup:
-      - /bin
-      - /share
-    sources:
-      - type: archive
-        url: https://github.com/mchehab/zbar/archive/refs/tags/0.23.95.tar.gz
-        sha256: 3bad3fe7b8764c6e2131cba91d40e22567a1365352914b62b55247b49124ed33
-    # GitHub archives avoid the anti-bot challenge on linuxtv.org.
-        x-checker-data:
-          type: anitya
-          project-id: 13689
-          url-template: https://github.com/mchehab/zbar/archive/refs/tags/$version.tar.gz
+          project-id: 101246
+          url-template: https://github.com/zxing-cpp/zxing-cpp/releases/download/v$version/zxing-cpp-$version.tar.gz
 
   - name: libcotp
     buildsystem: cmake-ninja
@@ -141,8 +110,8 @@ modules:
       - -DCMAKE_BUILD_TYPE=RelWithDebInfo
     sources:
       - type: archive
-        url: https://github.com/paolostivanin/libcotp/archive/v4.2.2.tar.gz
-        sha256: 52baa968de23be3d54465f214ba2733f848702b211711ba625db2535e14433b7
+        url: https://github.com/paolostivanin/libcotp/archive/v4.3.0.tar.gz
+        sha256: ee727c977a0052ea26b567656068e436549dd4b05655bfc886bccc9adb8080f6
         x-checker-data:
           type: anitya
           project-id: 319690
@@ -182,6 +151,19 @@ modules:
           project-id: 13995
           url-template: https://github.com/kfish/xsel/archive/refs/tags/$version.tar.gz
 
+  - name: zxcvbn-c
+    buildsystem: simple
+    build-commands:
+      - make install PREFIX=/app LIBDIR=/app/lib
+    # The shared library embeds the dictionary.
+    cleanup:
+      - /bin/zxcvbn-dictgen
+      - /share/zxcvbn
+    sources:
+      - type: archive
+        url: https://github.com/tsyrogit/zxcvbn-c/archive/refs/tags/v2.6.tar.gz
+        sha256: 11e39f6776f9c82c68b2acb94336e32697d4ab6cdb4ac16f9583ccbdd735113a
+
   - name: OTPClient
     buildsystem: cmake-ninja
     config-opts:
@@ -189,8 +171,8 @@ modules:
       - -DIS_FLATPAK=ON
     sources:
       - type: archive
-        url: https://github.com/paolostivanin/otpclient/archive/v5.3.3.tar.gz
-        sha256: 3cf5f50edf9583a1a63b5fe5bbe265ef0a50e2062aef87305754a123f3bd9bef
+        url: https://github.com/paolostivanin/otpclient/archive/v5.5.0.tar.gz
+        sha256: 296ba2cb7f168ed1f99edb609089f27e3aae2e7882495ccc5ecce75a0ee69be9
     # Without is-main-source the bot guesses the last source in the manifest.
     # It happens to guess right today, which is not a reason to leave it out.
         x-checker-data:
